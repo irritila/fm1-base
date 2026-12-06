@@ -130,7 +130,8 @@ read only). An enum's labels are for min .. max in order.
 | 5 watch | u8 1 on, 0 off | u8 on |
 | 6 changed (device -> computer) | | u8 n, n x (u16 id, i32 value) |
 
-Statuses as for files. While watched, the device looks at every value 20 times a second and sends what changed (on the
+Statuses as for files. While watched, the device looks at every value 20 times a second (32 a pass of the main loop: a long table never
+holds up the inputs) and sends what changed (on the
 panel, by MIDI, by the app itself) in op 6 frames, 16 values a frame, when the SysEx ring has room (never waiting: the
 music first). A set from the computer is not sent back. Watching ends with watch 0, a new USB connection, or 10 s without
 any request: a page keeps it with watch 1 every few seconds. An app whose table changes (`APP_PARAM_EPOCH`: another
@@ -197,6 +198,10 @@ int32_t app_param_get(uint32_t i);
 int32_t app_param_set(uint32_t i, int32_t v);      /* -> the value now */
 #define APP_PARAM_EPOCH 1                          /* optional: parameters from this index on change meaning (another */
 uint32_t app_param_epoch(void);                    /* engine's): a new number when they did; watching takes them anew */
+#define APP_PARAM_COUNT                            /* optional: uint32_t app_param_count(void), how many there are, and */
+#define APP_PARAM_FIND                             /* int app_param_find(uint32_t id), its index (-1 none): for an app
+                                                      whose app_param is costly (a get, a set and an info ask them once,
+                                                      not each parameter in turn) */
 ```
 
 All of it runs in the main loop (a request is taken where the update's handshake is). A value the render reads is the
